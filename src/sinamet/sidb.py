@@ -38,6 +38,7 @@ class Sidb:
     def __init__(self, session: Session):
         self.session: Session = session
         self.cache: dict[tuple[str, str, str], MTObject] = {}
+        self.error_collector = []
 
     @contextmanager
     @staticmethod
@@ -80,6 +81,15 @@ class Sidb:
                 print("Closing session.")
             session.close()
             Sidb.sessions.remove(sidb)
+
+    def print_if_error(self):
+        """
+        Affiche les erreurs du collecteur s'il y en a
+        """
+        if self.error_collector:
+            print("\n--------- ERRORS ---------")
+            for e in self.error_collector:
+                print(e)
 
     @staticmethod
     def get_sidb_from_object(obj: MTObject) -> Sidb:
