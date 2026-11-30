@@ -82,7 +82,7 @@ class Sidb:
             session.close()
             Sidb.sessions.remove(sidb)
 
-    def print_if_error(self):
+    def print_if_error(self, context=False):
         """
         Affiche les erreurs du collecteur s'il y en a
         """
@@ -90,6 +90,8 @@ class Sidb:
             print("\n--------- ERRORS ---------")
             for e in self.error_collector:
                 print(e)
+                if context:
+                    print(e.context)
 
     @staticmethod
     def get_sidb_from_object(obj: MTObject) -> Sidb:
@@ -114,14 +116,16 @@ class Sidb:
         raise ValueError(f'No session found for the object \'{obj}\'.')
 
     def load(self, mapper: Mapper, raise_error: bool = True,
-             verbose: bool = False) -> None:
+             if_error: str = "raise", verbose: bool = False) -> None:
         """Charge un Mapper vers dans la base de donnée (créé ou met à jour le MTObject
         correspondant).
 
         Parameters:
             mapper: L'objet `Mapper` contenant les informations de l'objet à charger.
-            raise_error: Si `True`, lève une erreur si l'objet n'a pas été chargé
+            raise_error: [Déprécié] Si `True`, lève une erreur si l'objet n'a pas été chargé
                 correctement.
+            if_error: "raise" (lève l'erreur), "print" (affiche l'erreur), "pass" (passer),
+                "collect" (ajouter au collecteur d'erreur)
             verbose: Si `True`, décrit le déroulement de la fonction dans le shell.
 
         Raises:
@@ -130,6 +134,8 @@ class Sidb:
         """
         if verbose:
             print(mapper)
+        if not raise_error:
+            warnings.warn("raise_error is deprecated. Consider using if_error")
 
         try:
             if mapper.type in ('input', 'output', 'consumption', 'production',
@@ -142,9 +148,12 @@ class Sidb:
                 raise ValueError(f"Unknown mapper type: '{mapper.type}'")
             return f(mapper, verbose=verbose)
         except MapperError as error:
-            if raise_error:
+            if "print" in if_error:
+                print(f"MapperError: {error}")
+            if "collect" in if_error:
+                self.error_collector.append(error)
+            if "raise" in if_error:
                 raise
-            print(f"MapperError: {error}")
         except Exception:
             print(f"MapperException:{mapper}")
             raise

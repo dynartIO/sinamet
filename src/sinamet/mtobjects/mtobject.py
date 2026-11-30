@@ -1255,7 +1255,7 @@ class MTObject(DBObjectClassBase):
                                 .get_mtobject_tap(Actor if mtobjecttype == 'Actor' else Territory,
                                                   naming_case, dici["value"]))
                     if object_t is None:
-                        return "WRONG_DATA_INFO", dici["key"] + " ~ " + naming_case, dici["value"]
+                        return "WRONG_DATA_INFO", dici["key"], dici["value"]
 
         if object_t is None:
             return "NO_DATA", direction + mtobjecttype, None

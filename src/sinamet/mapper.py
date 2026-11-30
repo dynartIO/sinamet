@@ -40,10 +40,10 @@ class Mapper():
         self.all_srcref: str | None = source_ref
 
     def __str__(self) -> str:
-        st = "MAPPER : Type " + self.type + " ------------\n"
+        st = f"MAPPER ({self.type.capitalize()}) :\n"
         for key, val, ds, de, dp, src in zip(self.keys, self.values, self.date_start, self.date_end,
                                              self.date_point, self.source_refs):
-            st += key + " --> " + str(val)
+            st += "  > " + key + " --> " + str(val)
 
             if ds is not None or de is not None:
                 st += f" [{ds} -> {de}]"
@@ -54,7 +54,6 @@ class Mapper():
             if self.all_srcref is not None:
                 st += f" {{src={self.all_srcref}}}"
             st += "\n"
-        st += "--------------------------\n"
         return st
 
     def __len__(self) -> int:
@@ -261,11 +260,8 @@ class MapperError(Exception):
         self.mapper = mapper
         self.result = result
         self.key = key
-        print("--------- ERROR CONTEXT : MAPPER ----------------")
-        print(mapper)
-        print("--------- ERROR CONTEXT : RESULT ----------------")
-        print(result)
-        print()
+        self.context = "--------- CONTEXT ---------\n" + str(mapper) + "LOAD RESULT : " + str(result) + "\n"
+
         try:
             msg = "Wrong data associated with key '%s', error info = %s" % (key, result[key])
         except KeyError:
