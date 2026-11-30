@@ -63,12 +63,14 @@ def to_date(d: str | datetime | date) -> date: ...
 def to_date(d: str | datetime | date | None) -> date | None:
     """Convertit un élément en date. Les éléments peuvent être :
      une chaîne de caractère au format %d/%m/%Y ou %Y-%m-%d, un datetime ou une date.
-     Si `d` est None, alors renvoie None.
+     Si `d` est None ou "", alors renvoie None.
     """
     if d is None:
         return None
 
     if isinstance(d, str):
+        if not d:
+            return None
         try:
             return datetime.strptime(d, "%d/%m/%Y").date()
         except ValueError:
