@@ -263,7 +263,11 @@ class MapperError(Exception):
         self.context = "--------- CONTEXT ---------\n" + str(mapper) + "LOAD RESULT : " + str(result) + "\n"
 
         try:
-            msg = "Wrong data associated with key '%s', error info = %s" % (key, result[key])
+            if (key == "receiver_territory/receiver_actor") or (key == "emitter_territory/emitter_actor"):
+                msg = (f"Wrong data associated with key '{key}', error info = "
+                       f"{result[key.split("/")[0]]}, {result[key.split("/")[1]]}")
+            else:
+                msg = f"Wrong data associated with key '{key}', error info = {result[key]}"
         except KeyError:
-            msg = "Unknown error '%s'" % (key)
+            msg = f"Unknown error '{key}', result = {result}"
         super().__init__(msg)

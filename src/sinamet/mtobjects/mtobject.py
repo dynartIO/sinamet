@@ -1251,9 +1251,12 @@ class MTObject(DBObjectClassBase):
                 elif len(index) == 1:
                     dici = mapper.get_dict_i(index[0])
                     naming_case = dici["key"].replace(direction + mtobjecttype, "")
-                    object_t = (Sidb.get_sidb_from_object(self)
-                                .get_mtobject_tap(Actor if mtobjecttype == 'Actor' else Territory,
-                                                  naming_case, dici["value"]))
+                    try:
+                        object_t = (Sidb.get_sidb_from_object(self)
+                                    .get_mtobject_tap(Actor if mtobjecttype == 'Actor' else Territory,
+                                                      naming_case, dici["value"], if_many="raise"))
+                    except SidbMultiFoundError:
+                        return "MULTIFOUND_DATA", dici["key"], dici["value"]
                     if object_t is None:
                         return "WRONG_DATA_INFO", dici["key"], dici["value"]
 
