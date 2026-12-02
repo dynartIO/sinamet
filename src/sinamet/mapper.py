@@ -267,7 +267,8 @@ class MapperError(Exception):
                 msg = (f"Wrong data associated with key '{key}', error info = "
                        f"{result[key.split("/")[0]]}, {result[key.split("/")[1]]}")
             else:
-                msg = f"Wrong data associated with key '{key}', error info = {result[key]}"
+                msg = (f"Wrong data associated with key '{key}', error info = "
+                       f"{str(result[key])[:100]}{"...." if len(str(result[key]))>=100 else ""}")
         except KeyError:
             msg = f"Unknown error '{key}', result = {result}"
         super().__init__(msg)
