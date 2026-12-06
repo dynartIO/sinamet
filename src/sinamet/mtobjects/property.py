@@ -107,7 +107,10 @@ class Property(DBObjectClassBase):
             if math.isnan(value):
                 raise ValueError(f'Cannot set a property with a NaN value ({name}={value}).')
 
-        name_a, *name_b = name.split('@', 1)
+        rootname, *complements = name.split('#', 1)
+        complement = complements[0] if complements else None
+
+        name_a, *name_b = rootname.split('@', 1)
         self.name_a = name_a
         if name_b:
             self.name_b = name_b[0]
@@ -127,6 +130,8 @@ class Property(DBObjectClassBase):
                 self.type = self.ValueType.FLOATING
             case shapely.Geometry():
                 self.value_geo = from_shape(value)
+                if complement:
+                    self.value_literal = complement
                 self.type = self.ValueType.GEOMETRY
             case _:
                 raise TypeError(f'Invalid Property type ({type(value)})')
@@ -178,7 +183,12 @@ class Property(DBObjectClassBase):
             return str(self.value_mtobject)
         if self.type.name in ('STRING', 'INTEGER', 'FLOATING'):
             return str(self.value_literal)
-        return 'Geometry'
+        if self.type.name == 'GEOMETRY':
+            returnval = 'Geometry'
+            if self.value_literal:
+                returnval += f"[{str(self.value_literal)}]"
+            return returnval
+        return '???'
 
     def get_datetime_str(self) -> str:
         """Renvoie la temporalité de la propriété sous forme de string."""

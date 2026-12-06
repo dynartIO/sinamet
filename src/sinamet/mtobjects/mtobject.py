@@ -143,6 +143,7 @@ class MTObject(DBObjectClassBase):
             self,
             prop_name: str,
             prop_type: Iterable[str] | str = [],
+            prop_complement: str | None = None,
             /, *,
             date_point: str | date | None = None,
             return_type: Literal['value', 'property', 'tuple'] = "value",
@@ -168,6 +169,7 @@ class MTObject(DBObjectClassBase):
             prop_name: Nom de la propriété.
             prop_type: Si précisé recherche une propriété avec la précision donnée.
                 Sinon, recherche une propriété sans précision.
+            prop_complement: Recherche complémentaire pour les propriétés de mtobject ou géographiques
             date_point: Dâte de la propriété recherchée.
             return_type (str): Type de retour de la fonction. Valeurs possibles:
 
@@ -259,6 +261,11 @@ class MTObject(DBObjectClassBase):
                     ((p.date_end and p.date_end >= date_point) and
                      not p.date_start)
                 )], properties[1])
+
+        # Vérification si propriété complémentaire
+        if properties[0] and prop_complement:
+            properties = ([p for p in properties[0] if p.value_literal == prop_complement],
+                          properties[1])
 
         if not (properties[0] and properties[1]):
             if if_none == 'raise':
@@ -473,30 +480,47 @@ class MTObject(DBObjectClassBase):
             epsg='4326',
             verbose: bool = False
             ) -> Geometry | list[Geometry] | None:
-        """Renvoie la propriété géographique recherchée dans le référentiel indiqué (retourne la valeur uniquement).
-        Attention : les propriétés géographique doivent porter un nom du type "xxx@epsg4326" ou
-        "xxx" (par défault epsg 4326), par exemple "Geoshape@epsg4326"
+        """Renvoie la propriété géographique recherchée dans le référentiel EPSG indiqué (retourne la valeur uniquement).
+        Attention : les propriétés géographiques doivent indiquer le système de coordonnée sous la forme "xxx#epsg4326" ou
+        "xxx" (par défault epsg 4326), par exemple "Geoshape#epsg4326"
         """
         if if_none:
             warnings.warn(f"if_none attribute not configured for '{if_none}'")
 
         name_a, *name_b = full_name.split('@')
-        if name_b:
-            epsg = name_b[0].replace("epsg", "") if name_b else "4326"
-        myprop = self.get_property_gen(name_a, f"epsg{epsg}", return_type="value",
+
+        # Méthode standard #epsg - Vérifie qu'une propriété avec le bon SCR est présente
+        myprop = self.get_property_gen(name_a, name_b, f"epsg{epsg}", return_type="value",
                                      if_none=None, use_default=False,
                                      force_cache=force_cache, if_many=if_many,
                                      date_point=date_point, verbose=verbose)
         if myprop:
             return myprop
 
-        ls = self.get_properties_gen(name_a, ['epsg4326'], return_type="tuple",
+        # Méthode standard #epsg - Recherche des propriétés en générales
+        ls = self.get_properties_gen(name_a, name_b, return_type="tuple",
                                      if_none=if_none, use_default=True,
                                      force_cache=force_cache, date_point=date_point,
                                      verbose=verbose)
-        if verbose: print("Got following Geoproperties :", ls)
+
         if not ls:
-            return None
+            # Recherche ancienne configuration selon @epsg - A déprécier
+            if name_b:
+                epsg = name_b[0].replace("epsg", "") if name_b else "4326"
+            myprop = self.get_property_gen(name_a, f"epsg{epsg}", return_type="value",
+                                         if_none=None, use_default=False,
+                                         force_cache=force_cache, if_many=if_many,
+                                         date_point=date_point, verbose=verbose)
+            if myprop:
+                return myprop
+
+            ls = self.get_properties_gen(name_a, ['epsg4326'], return_type="tuple",
+                                         if_none=if_none, use_default=True,
+                                         force_cache=force_cache, date_point=date_point,
+                                         verbose=verbose)
+            if verbose: print("Got following Geoproperties :", ls)
+            if not ls:
+                return None
 
         existing_value, existing_epsg = None, None
         for tvalue, tepsg in ls: # returned tuple list in the forme (value, prop_name_b)
@@ -523,6 +547,7 @@ class MTObject(DBObjectClassBase):
             self,
             prop_name: str,
             prop_types: Iterable[str] = [],
+            prop_complement: str | None = None,
             date_point: str | date | None = None,
             date_start: str | date | None = None,
             date_end: str | date | None = None,
@@ -547,6 +572,7 @@ class MTObject(DBObjectClassBase):
             prop_name: Nom de la propriété.
             prop_types: Si précisé recherche les propriétés avec les précision données.
                 Sinon, recherche toutes les propriétés.
+            prop_complement: Recherche complémentaire pour les propriétés de mtobject ou géographiques
             date_point: Propriétés valables à une date spécifique (propriété ayant même date, ou une période couvrant la date, ou pas de date)
             date_start: Propriétés valables pour une période - date de début
             date_end: Propriétés valables pour une période - date de fin
@@ -617,11 +643,16 @@ class MTObject(DBObjectClassBase):
                     continue
                 for p in self.cached_properties.get(key, []):
                     properties.append((p, key_b[0] if key_b else '_'))
+
         if properties and (date_point or date_start or date_end):
             if verbose: print("Before date filtering =", len(properties), "items")
             properties = [p for p in properties
                           if _check_property_date(p[0], date_point, date_start, date_end, verbose=verbose)]
             if verbose: print("After date filtering =", len(properties), "items")
+
+        # Check supplémentaire si propriété complémentaire
+        if properties and prop_complement:
+            properties = [p for p in properties if p.value_literal == prop_complement]
 
         if verbose:
             print(f"{properties=}")
