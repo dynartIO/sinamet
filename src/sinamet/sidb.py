@@ -87,8 +87,9 @@ class Sidb:
         Affiche les erreurs du collecteur s'il y en a
         """
         if self.error_collector:
-            print("\n--------- ERRORS ---------")
-            for e in self.error_collector:
+            print(f"\n--------- ERRORS ({len(self.error_collector)}) ---------")
+            set_errors = list(set(self.error_collector))
+            for e in set_errors:
                 print(e)
                 if context:
                     print(e.context)
