@@ -88,11 +88,13 @@ class Sidb:
         """
         if self.error_collector:
             print(f"\n--------- ERRORS ({len(self.error_collector)}) ---------")
-            set_errors = list(set(self.error_collector))
-            for e in set_errors:
-                print(e)
-                if context:
-                    print(e.context)
+            set_errors = set()
+            for e in self.error_collector:
+                if str(e) not in set_errors:
+                    print(e)
+                    set_errors.add(str(e))
+                    if context:
+                        print(e.context)
 
     @staticmethod
     def get_sidb_from_object(obj: MTObject) -> Sidb:
