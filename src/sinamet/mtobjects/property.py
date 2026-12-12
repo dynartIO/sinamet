@@ -44,6 +44,7 @@ class Property(DBObjectClassBase):
         FLOATING = 3
         INTEGER = 4
         GEOMETRY = 5
+        MTOBJECT_FLOATING = 6
 
     __tablename__ = 'property'
 
@@ -133,6 +134,15 @@ class Property(DBObjectClassBase):
                 if complement:
                     self.value_literal = complement
                 self.type = self.ValueType.GEOMETRY
+            case tuple():
+                if len(value) != 2:
+                    raise TypeError(f'Invalid Tuple Property type (lenght must be 2)')
+                float_val = float(value[1])
+                if not isinstance(value[0], MTObject):
+                    raise TypeError(f'Invalid Tuple Property type ({type(value[0])}, {type(value[1])})')
+                self.value_mtobject = value[0]
+                self.value_literal = float_val
+                self.type = self.ValueType.MTOBJECT_FLOATING
             case _:
                 raise TypeError(f'Invalid Property type ({type(value)})')
 
@@ -153,7 +163,7 @@ class Property(DBObjectClassBase):
             self.item.cached_properties[fullname] = []
         self.item.cached_properties[fullname].append(self)
 
-    def get_value(self) -> (str | int | float | MTObject | shapely.Geometry):
+    def get_value(self) -> (str | int | float | MTObject | shapely.Geometry | tuple):
         """Renvoie la valeur de la propriété.
         Peut être un litéral (texte, nombre), un MTObject ou une forme géographique
         """
@@ -167,6 +177,8 @@ class Property(DBObjectClassBase):
             return int(self.value_literal)
         if self.type.name == 'GEOMETRY' and self.value_geo:
             return to_shape(self.value_geo)
+        if self.type.name == 'MTOBJECT_FLOATING':
+            return self.value_mtobject, float(self.value_literal)
         raise TypeError(f'Invalid Property type ({self.type})')
 
     def get_name(self) -> str:
@@ -188,6 +200,8 @@ class Property(DBObjectClassBase):
             if self.value_literal:
                 returnval += f"[{str(self.value_literal)}]"
             return returnval
+        if self.type.name == 'MTOBJECT_FLOATING':
+            return str(self.value_literal) + " * " + str(self.value_mtobject)
         return '???'
 
     def get_datetime_str(self) -> str:

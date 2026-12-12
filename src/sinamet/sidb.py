@@ -1844,7 +1844,7 @@ class Sidb:
         query1 = (select(Product.id)
                   .join(Product.property_values)
                   .where(Property.item_id.in_(products_ids))
-                  .where(Property.name_a == 'ProductConversion'))
+                  .where(Property.name_a == 'ConversionToProduct'))
         query2 = self.get_product_list(dest_nomenclature,
                                        return_type='qid')
         query_intersected = intersect(query1, query2)

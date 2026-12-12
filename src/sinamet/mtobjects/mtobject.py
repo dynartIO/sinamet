@@ -972,18 +972,22 @@ class MTObject(DBObjectClassBase):
                          "Code", "Name", "CodeAlias", "NameAlias",
                          "FlowType", "Quantity", "Nomenclature",
                          "DateStart", "DateEnd", "DatePoint", "Year", "Month",
-                         'ProductConversionCode', 'ProductConversionName', 'ProductConversion',
+                         'ProductConversionCode', 'ProductConversionName', 'ProductConversion', #To depreciate
+                         'ConversionToProductCode', 'ConversionToProductName', 'ConversionToProduct',
                          ]
 
         for i in range(len(mapper)):
             dic = mapper.get_dict_i(i)
             # Clefs spécifiques, ne sont pas traitées dans cette méthode
             if dic["key"] in specific_keys or dic["key"].split("@")[0].split('#')[0] in specific_keys:
+                if dic["key"] in ['ProductConversionCode', 'ProductConversionName', 'ProductConversion']:
+                    warnings.warn(f"'{dic["key"]}' is a deprecated property name and is not be used anymore. "
+                                  f"Please replace with '{dic["key"].replace("ProductConversion", "ConversionToProduct")}'")
                 continue
             if dic["unique"]:
                 prop = self.get_property(dic["key"], return_type="property")
                 if prop is not None:
-                    print("GOT PROP = %s" % prop)
+                    #print("GOT PROP = %s" % prop)
                     if prop.get_value() != dic["value"]:
                         raise ValueError("Duplicate unique attribute")
                     else:
@@ -1426,33 +1430,43 @@ class MTObject(DBObjectClassBase):
         from ..sidb import Sidb
         from .product import Product
 
-        keys_indexes = mapper.get_keys_index('ProductConversion',
+        keys_indexes = mapper.get_keys_index('ConversionToProduct',
                                              startswith=True)
         if not keys_indexes:
-            return ('NO_DATA', 'ProductConversion', None)
+            return ('NO_DATA', 'ConversionToProduct', None)
         for index in keys_indexes:
             row = mapper.get_dict_i(index)
-            key = row['key'].removeprefix('ProductConversion')
+            key = row['key'].removeprefix('ConversionToProduct')
 
-            if not key:
-                if not isinstance(row['value'], Product):
-                    return ('WRONG_DATA_TYPE', 'ProductConversion',
+            if isinstance(row['value'], tuple):
+                value1 = row['value'][0]
+                value2 = row['value'][1]
+            else:
+                value1 = row['value']
+                value2 = 1
+
+            if not key or key.startswith("@"):
+                if not isinstance(value1, Product):
+                    return ('WRONG_DATA_TYPE', 'ConversionToProduct',
                             'Invalid value type: expected Product, '
                             f'got {type(row["value"])}')
                 product = row['value']
+                keyname = key
             else:
-                key, _, nomenclature = key.partition('#')
+                key, _, nomenclature_and_unit = key.partition('#')
+                nomenclature, _, unit = nomenclature_and_unit.partition('@')
                 product = (Sidb.get_sidb_from_object(self)
                            .get_product(key,
-                                        row['value'],
+                                        value1,
                                         nomenclature=nomenclature,
                                         if_many='warn_first'))
                 if not product:
-                    return ('WRONG_DATA', 'ProductConversion',
-                            f'Product not found ({row["key"]}={row["value"]!r},'
+                    return ('WRONG_DATA', 'ConversionToProduct',
+                            f'Product not found ({key}={row["value"]!r},'
                             f' {nomenclature=})')
 
-            self.create_property('ProductConversion', product, row['source_ref'])
+                keyname = f'ConversionToProduct@{unit}' if unit else 'ConversionToProduct'
+            self.create_property(keyname, (product, value2), row['source_ref'])
         return ('OK', None, None)
 
     def set_timeperiod(self, mapper: Mapper) -> tuple[str, str | None,

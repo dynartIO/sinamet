@@ -1,5 +1,11 @@
 import pandas as pd
 from datetime import timedelta
+from typing import TYPE_CHECKING
+from collections.abc import Iterable
+
+if TYPE_CHECKING:
+    from sinamet.mtobjects import MTQuantifiable
+
 
 def list_to_dataframe(list_mtobject, unit=None, per_day = True, uniterror="raise"):
     if len(list_mtobject) == 0:
@@ -39,6 +45,40 @@ def list_to_dataframe(list_mtobject, unit=None, per_day = True, uniterror="raise
                         else:
                             raise e
     return df
+
+def convert_product(flows: Iterable[MTQuantifiable] | pd.DataFrame, nomenclature, unit):
+    """
+    Convertit une liste ou dataframe de flux vers une autre nomenclature (renvoie une DataFrame)
+    """
+    if type(flows) is list:
+        if len(flows) == 0:
+            return 0.0
+        _df = list_to_dataframe(flows, unit)
+    elif flows.__class__.__name__ == "DataFrame":
+        if len(flows.index) == 0:
+            return 0.0
+        _df = flows
+    else:
+        raise TypeError("Unknown type : " + str(type(flows)))
+    
+    mydf = _df.copy()
+    """for row in mydf.to_dict('records')[:3]:
+        print(row["mtobject"].product)
+    print("-------------------")"""
+    mydf["mtobject.product_conversion"] = mydf['mtobject'].apply(lambda v: v.product.get_product_conversion_list(nomenclature))
+    receptacle = []
+    for row in mydf.to_dict('records'):
+        for conversion in row["mtobject.product_conversion"]:
+            copyrow = row.copy()
+            #print(copyrow)
+            copyrow["mtobject"] = conversion[0]
+            copyrow[f"#quantity::{unit}"] = copyrow[unit]*conversion[1]
+            copyrow[f"#quantity/day::{unit}"] = copyrow[unit + "_per_day"] * conversion[1]
+            del copyrow["mtobject.product_conversion"]
+            del copyrow[unit]
+            del copyrow[unit + "_per_day"]
+            receptacle.append(copyrow)
+    return pd.DataFrame(receptacle)
 
 def dfbuild_timeperiod(df):
     # LIST FLOWS = DATE START + END INCLUES

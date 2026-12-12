@@ -7,7 +7,7 @@ from .xtime import full_date_range, common_nb_days, get_start_end_dates
 #import swifter
 
 
-def list_flows_to_dataframe(list_flows, unity, per_day = True):
+"""def list_flows_to_dataframe(list_flows, unity, per_day = True):
     df = list_periodic_to_dataframe(list_flows)
 
     if type(unity) is not list:
@@ -17,10 +17,10 @@ def list_flows_to_dataframe(list_flows, unity, per_day = True):
         df[unit] = df['object'].apply(lambda v: v.get_quantity(unit)).astype(float)
         if per_day:
             df[unit + "_per_day"] = df[unit] / df['nb_days'].astype(float)
-    return df
+    return df"""
 
 
-def list_periodic_to_dataframe(list_periodic):
+"""def list_periodic_to_dataframe(list_periodic):
     # todo: remove object to use only mtobject
     dic = {'object':list_periodic, 'mtobject':list_periodic}
     df = pandas.DataFrame.from_dict(dic)
@@ -30,12 +30,10 @@ def list_periodic_to_dataframe(list_periodic):
 
     df['date_start']= df['mtobject'].apply(lambda v: date_point_flow_manage(v, "start"))
     df['date_end'] = df['mtobject'].apply(lambda v: date_point_flow_manage(v, "end"))
-    """df['date_start'] = df['mtobject'].apply(lambda v: v.date_start)
-    df['date_end'] = df['mtobject'].apply(lambda v: v.date_end + timedelta(days=1))"""
     df['nb_days_timedelta'] = df['date_end'] - df['date_start']
     df['nb_days'] = df['nb_days_timedelta'].apply(lambda v: v.days)
 
-    return df
+    return df"""
 
 def date_point_flow_manage(mtqobject, dir):
     if mtqobject.date_point is not None:
@@ -84,20 +82,19 @@ def dataframe_flows_to_val(df, unity,
             row['date_start'], row['date_end'], \
             start, end), axis=1)
         
-        for unit in unity:
-            sub_df[unit + '_temp_result'] = sub_df['temp_common_days'] *\
-                                        sub_df[unit + '_per_day']
-            values[unit] = sub_df[unit + '_temp_result'].sum()
-        """print(sub_df)
-        for i in sub_df.iterrows():
-            print(i)"""
+        for myunit in unity:
+            if f"#quantity/day::{myunit}" in sub_df:
+                sub_df[myunit + '_temp_result'] = sub_df['temp_common_days'] *\
+                                            sub_df[f"#quantity/day::{myunit}"]
+            else: # Old syntaxe : To remove
+                sub_df[myunit + '_temp_result'] = sub_df['temp_common_days'] * \
+                                                  sub_df[myunit + '_per_day']
+            values[myunit] = sub_df[myunit + '_temp_result'].sum()
+
     else:
-        for unit in unity:
-            values[unit] = 0
-        
-        #print(str(unit) + " : " + str(values[unit][-1]))
-        """sub_df.to_excel("../data_out/Conso_bat_out" + str(_listdates[i])\
-                    + ".xls")"""
+        for myunit in unity:
+            values[myunit] = 0
+
     return values
 
 def dataframe_flows_to_timeval(df, unity, per_day = True):

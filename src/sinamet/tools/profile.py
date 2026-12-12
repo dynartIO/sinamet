@@ -2,10 +2,10 @@ from datetime import timedelta
 import datetime
 import pandas as pd
 from sinamet.tools.xtime import to_date
-from sinamet.tools.listmtq import (list_flows_to_dataframe,
-                                   dataframe_flows_to_timeval,
+from sinamet.tools.listmtq import (dataframe_flows_to_timeval,
                                    dataframe_flows_to_timeval_freq,
                                    dataframe_flows_to_val)
+from sinamet.tools.dataframe import list_to_dataframe
 
 
 class Profile():
@@ -114,7 +114,7 @@ class Profile():
         """
 
         if type(flows) is list:
-            _df = list_flows_to_dataframe(flows, unit, per_day=per_day)
+            _df = list_to_dataframe(flows, unit, per_day=per_day)
         elif flows.__class__.__name__ == "DataFrame":
             _df = flows
         else:
@@ -161,7 +161,7 @@ class Profile():
         if type(flows) is list:
             if len(flows) == 0:
                 return 0.0
-            _df = list_flows_to_dataframe(flows, unit)
+            _df = list_to_dataframe(flows, unit)
         elif flows.__class__.__name__ == "DataFrame":
             if len(flows.index) == 0:
                 return 0.0
