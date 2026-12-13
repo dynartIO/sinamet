@@ -69,24 +69,34 @@ def convert_product(flows: Iterable[MTQuantifiable] | pd.DataFrame, nomenclature
     print("-------------------")"""
     mydf["mtobject.product_conversion"] = mydf['mtobject'].apply(lambda v: v.product.get_product_conversion_list(nomenclature))
     receptacle = []
+    if not isinstance(unit, list):
+        unit = [unit]
+
     for row in mydf.to_dict('records'):
         has_conversion = False
         for conversion in row["mtobject.product_conversion"]:
             copyrow = row.copy()
             conversion_unit = conversion[2]
 
+
             myval = copyrow["mtobject"].get_quantity(conversion_unit, if_error="none")
             if myval is None:
                 continue
 
-            #print(copyrow)
             copyrow["#mtobject.product"] = conversion[0]
-            conversion_dict = conversion[0].get_coefficient_dict()
-            copyrow[f"#quantity::{unit}"] = convert(myval*conversion[1], conversion_unit, unit, coefficients=conversion_dict)
-            copyrow[f"#quantity/day::{unit}"] = convert(myval * conversion[1]/copyrow["#nb_days"], conversion_unit, unit, coefficients=conversion_dict)
+            coefficient_dict = conversion[0].get_coefficient_dict()
+            for u in unit:
+                #print(copyrow)
+                copyrow[f"#quantity::{u}"] = convert(myval*conversion[1], conversion_unit, u, coefficients=coefficient_dict)
+                copyrow[f"#quantity/day::{u}"] = convert(myval * conversion[1]/copyrow["#nb_days"], conversion_unit, u, coefficients=coefficient_dict)
+
             del copyrow["mtobject.product_conversion"]
-            del copyrow[unit]
-            del copyrow[unit + "_per_day"]
+            for u in unit:
+                if u in copyrow:
+                    del copyrow[u]
+                if u + "_per_day" in copyrow:
+                    del copyrow[u + "_per_day"]
+
             receptacle.append(copyrow)
             has_conversion = True
         if not has_conversion:
