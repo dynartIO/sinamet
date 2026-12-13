@@ -3,6 +3,7 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 from .mtobject import MTObject
+from sinamet.tools.unitconverter import get_unit_coeff
 
 
 class Product(MTObject):
@@ -43,3 +44,21 @@ class Product(MTObject):
                 else:
                     psum.append((p.value_mtobject, float(p.value_literal), p.name_b))
         return psum
+
+    def get_coefficient_dict(self):
+        lst_coeff_attr = self.get_properties("Coefficient",
+                                                return_type="property")
+        if not lst_coeff_attr:
+            return {}
+
+        conversion_dict = {}
+        for coeff_attr in lst_coeff_attr:
+            _coeff = coeff_attr.name_b
+            (_unit1, _unit2) = _coeff.split("/")
+            # Correction des coefficients (parce qu'on peut avoir kWh / Euros)
+            (standard_unit1, coeff_unit1) = get_unit_coeff(_unit1)
+            (standard_unit2, coeff_unit2) = get_unit_coeff(_unit2)
+            conversion_dict[standard_unit1 + "/" + standard_unit2] = (coeff_attr.get_value()
+                                                                      * float(coeff_unit1) / coeff_unit2)
+
+        return conversion_dict

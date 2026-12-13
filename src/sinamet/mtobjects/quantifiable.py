@@ -68,13 +68,13 @@ class MTQuantifiable(MTObject):
         )))}>'
 
     def get_quantity(self, unit: str,
-                     error: Literal['raise', 'none', 'print'] = 'raise',
+                     if_error: Literal['raise', 'none', 'print'] = 'raise',
                      ) -> float | None:
         """Retourne une quantité.
 
         Parameters:
             unit: Unité de la quantité (euro, kg, ...).
-            error: Comportement à adopter en cas d'erreur.
+            if_error: Comportement à adopter en cas d'erreur.
 
         Note: FutureDev
             Remasteriser cette fonction.
@@ -100,15 +100,16 @@ class MTQuantifiable(MTObject):
             # CAS 3 : Unité non directement convertible, on utilise les coefficients
             # Associés au produit
             # Construction du dictionnaire
+            # TODO : Replace with Product.get_coefficient_dict() method (To be tested)
             lst_coeff_attr = product.get_properties("Coefficient",
                                                     return_type="property")
             if not lst_coeff_attr:
                 raise ConversionError(f'Unable to convert: no coefficients found in {product=}'
                                       f' ({quant=})')
 
-            # Extracting information
+            """# Extracting information
             if type(lst_coeff_attr) is not list:
-                lst_coeff_attr = [lst_coeff_attr]
+                lst_coeff_attr = [lst_coeff_attr]"""
 
             _conversiondict = {}
             for coeff_attr in lst_coeff_attr:
@@ -130,10 +131,10 @@ class MTQuantifiable(MTObject):
             raise ConversionError("Unable to express : %s in %s. Available coefficients = %s" % (self.quantity, unit, _conversiondict))
 
         except ConversionError as e:
-            if error == "none":
+            if if_error == "none":
                 return None
             print("ERROR WITH = %s" % repr(self))
-            if error == "print":
+            if if_error == "print":
                 print(e)
                 return None
             raise e

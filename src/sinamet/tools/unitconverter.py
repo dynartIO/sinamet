@@ -60,8 +60,10 @@ class UnitConverter():
 
     cache_list_converter = {} # Cache des UnitConverter pour accélérer les conversions avec même coefficient
 
-    def __new__(cls, dico:dict):
-        temp_dico_key = frozenset(dico.items())
+    def __new__(cls, coefficients:dict|None):
+        if coefficients is None:
+            coefficients = {}
+        temp_dico_key = frozenset(coefficients.items())
 
         if temp_dico_key in UnitConverter.cache_list_converter:
             return UnitConverter.cache_list_converter[temp_dico_key]
@@ -69,13 +71,19 @@ class UnitConverter():
         instance = super().__new__(cls)
         return instance
 
-    def __init__(self, dico:dict):
-        self.dico_key = frozenset(dico.items())
+    def __init__(self, coefficients:dict|None):
+        if coefficients is None:
+            coefficients = {}
+
+        self.dico_key = frozenset(coefficients.items())
         if self.dico_key in UnitConverter.cache_list_converter:
             return
 
+        dico = {**std_cst_coeff_dic, **coefficients}
+
         self.unitset = set()
         self.unitdict = {}
+        self.init_coefficients = coefficients
         self.has_max_extend = False
 
         UnitConverter.cache_list_converter[self.dico_key] = self
@@ -124,11 +132,11 @@ class UnitConverter():
             if len(self.unitset) == temp_len_unitset:
                 self.has_max_extend = True # On indique que le convertisseur est étendu au max
                 break
-            # De nouvelle configurations de configuration émergent : on réitère
+            # De nouvelles configurations de configuration émergent : on réitère
             temp_len_unitset = len(self.unitset)
             extendlimit -= 1
         error_message = "Undefined conversion %s %s --> %s\nCoeff dict = %s" % \
-                        (quantity, from_unit, to_unit, "")
+                        (quantity, from_unit, to_unit, self.init_coefficients)
 
         raise ConversionError(error_message)
 
@@ -158,15 +166,15 @@ class UnitConverter():
         return mystr
 
 
-def extend_norm_coeffdic(coeffdic):
+def extend_norm_coefficients(coefficients):
     """ Autocombine un dictionnaire pour extraire les coefficients"""
-    extendcoeffdic = coeffdic.copy()
-    for key1, val1 in coeffdic.items():
+    extendcoeffdic = coefficients.copy()
+    for key1, val1 in coefficients.items():
         mycoeffsplit = key1.split("/")
         if len(mycoeffsplit) != 2:
             raise AttributeError("Uncorrect coefficient '%s'" % val1)
         c1, c2 = mycoeffsplit[0], mycoeffsplit[1]
-        for key2, val2 in coeffdic.items():
+        for key2, val2 in coefficients.items():
             mycoeffsplit = key2.split("/")
             d1, d2 = mycoeffsplit[0], mycoeffsplit[1]
             if c2 == d1:
@@ -178,7 +186,7 @@ def extend_norm_coeffdic(coeffdic):
                 if mykey not in extendcoeffdic:
                     extendcoeffdic[mykey] = val1*val2
 
-    return {**coeffdic, **extendcoeffdic}
+    return {**coefficients, **extendcoeffdic}
 
 
 def get_unit_coeff(unit_name):
@@ -200,7 +208,7 @@ def get_unit_coeff(unit_name):
         return (unit_name, 1)
 
 
-def convert(quantity, from_unit, to_unit, coeffdic=None):
+def convert(quantity, from_unit, to_unit, coefficients=None):
     """
     Converti une valeur d'une unité vers une autre. Gère également la conversion des préfixes des unités SI
     (k, M, G, m, µ...)
@@ -209,33 +217,33 @@ def convert(quantity, from_unit, to_unit, coeffdic=None):
         quantity: Quantité initiale
         from_unit: Unité initiale
         to_unit: Unité finale
-        coeffdic: Dictionnaire de conversion complémentaire (Optionnel) - Sous la forme {"g/cm3":7.874}
+        coefficients: Dictionnaire de conversion complémentaire (Optionnel) - Sous la forme {"g/cm3":7.874}
 
     Examples:
         >>> from sinamet.tools.unitconverter import convert
         >>> convert(12, 't', 'kg') # Converti des tonnes en kilo.
         >>> convert(12000, 'L', 'm3') # Converti des litres en m3.
-        >>> convert(1378, 'kg', 'm3', coeffdic={"g/cm3":7.874}) # Utilise un coefficient complémentaire
+        >>> convert(1378, 'kg', 'm3', coefficients={"g/cm3":7.874}) # Utilise un coefficient complémentaire
     """
-    if coeffdic is None:
-        coeffdic = std_cst_coeff_dic
-    else:
-        coeffdic = {**std_cst_coeff_dic, **coeffdic}
-    uc = UnitConverter(coeffdic)
+    uc = UnitConverter(coefficients)
     return_value = uc.do(from_unit, to_unit, quantity)
     return return_value
 
 
 ####### TESTS ##################"
-def test_maker(qte, fu, tu, expected, coeffdic = None):
-    if coeffdic is None:
-        coeffdic = std_cst_coeff_dic
-    computed = convert(qte, fu, tu, coeffdic=coeffdic)
+def test_maker(qte, fu, tu, expected, coefficients = None):
+    try:
+        computed = convert(qte, fu, tu, coefficients=coefficients)
+    except ConversionError:
+        computed = "ERROR"
     print("%s %s = %s %s [check=%s]" % (qte, fu, computed, tu, expected), end="")
-    if abs(computed - expected) > computed/100:
-        print(" -> Failed")
-    else:
+    if expected == "ERROR":
         print(" -> Passed")
+    else:
+        if abs(computed - expected) > computed/100:
+            print(" -> Failed")
+        else:
+            print(" -> Passed")
 
 
 if __name__ == "__main__":
@@ -248,9 +256,10 @@ if __name__ == "__main__":
     test_maker(1, "km3", "L", 1000000000000)
     test_maker(2, "ha", "m2", 20000)
     test_maker(11630, "kWh", "tep", 1)
+    test_maker(11630, "kWh", "km2", "ERROR")
 
     # Gazole test
     mygazole_dict = {"kWh/kg": 11.675167030567687, "kgeqCO2/kg":3.85}
-    test_maker(455991410, "kg", "MWh", 5323775, coeffdic=mygazole_dict)
+    test_maker(455991410, "kg", "MWh", 5323775, coefficients=mygazole_dict)
 
     print("ALL TESTS PASSED")

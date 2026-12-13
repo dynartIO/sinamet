@@ -840,7 +840,7 @@ class MTObject(DBObjectClassBase):
 
         Parameters:
             full_name: Nom complet de la propriété
-            value: Valeur recherchée
+            value: Valeur recherchée. None pour n'importe quelle valeur.
             force_cache: Si `True`, utilise uniquement les propriétés mises en
                 cache, et ne fait pas de requète sur la base de données.
 
@@ -850,6 +850,10 @@ class MTObject(DBObjectClassBase):
         name_a, *name_b = full_name.split('@')
         myprops = self.get_properties_gen(name_a, name_b, return_type="value", if_none=None,
                                           force_cache=force_cache, verbose=verbose)
+        if not myprops:
+            return False
+        if value is None:
+            return True
         return value in myprops
 
     def is_in(self, mtobject: MTObject, force_cache: bool = False, include_self=True) -> bool:
