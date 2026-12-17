@@ -39,3 +39,13 @@ Pour l'installer, il faut exécuter le script SQL suivant :
 
     CREATE EXTENSION postgis;
     CREATE EXTENSION unaccent;
+
+
+## J'obtiens une erreur "invalid valuetype 'MTOBJECT_FLOATING'"
+
+Le passage de la version 0.2 à 0.3 contient une modification du modèle de la base de données.
+Si l'erreur est levée, il convient soit de réinitialiser complètement la base de données 
+et recommencer l'intégration des données, soit d'ajouter un type de données
+directement dans la base de données Postgres, via le script :
+
+`ALTER TYPE valuetype ADD VALUE 'MTOBJECT_FLOATING';`
