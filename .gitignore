@@ -1,6 +1,7 @@
 dist/*
 site/*
 __pycache__
+site.zip
 
 # Data files
 *.xls
